@@ -1,0 +1,1 @@
+import {Component} from 'react';export default class ErrorBoundary extends Component{state={failed:false};static getDerivedStateFromError(){return {failed:true};}render(){return this.state.failed?<main className="panel m-5"><h1>Something went wrong</h1><button className="primary" onClick={()=>location.reload()}>Reload</button></main>:this.props.children;}}

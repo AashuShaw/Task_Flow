@@ -1,0 +1,2 @@
+exports.notFound=(req,res)=>res.status(404).json({message:'Route not found'});
+exports.errorHandler=(err,req,res,next)=>{if(res.headersSent)return next(err);let status=err.status||500;if(err.name==='ValidationError'||err.name==='CastError'||err.code===11000)status=400;if(status>=500)console.error(err);res.status(status).json({message:status>=500?'Internal server error':err.code===11000?'Email already registered':err.message});};

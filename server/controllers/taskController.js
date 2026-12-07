@@ -1,0 +1,8 @@
+const Task=require('../models/Task');const Project=require('../models/Project');const wrap=require('../utils/asyncHandler');
+const fields=['title','description','status','priority','dueDate'];const input=b=>Object.fromEntries(fields.filter(k=>b[k]!==undefined).map(k=>[k,b[k]]));
+const ownedProject=req=>Project.findOne({_id:req.params.id,owner:req.user._id});const ownedTask=req=>Task.findOne({_id:req.params.id,owner:req.user._id});const missing=res=>res.status(404).json({message:'Resource not found'});
+exports.list=wrap(async(req,res)=>{const project=await ownedProject(req);if(!project)return missing(res);const filter={project:project._id,owner:req.user._id};for(const k of ['status','priority'])if(req.query[k])filter[k]=req.query[k];if(req.query.search)filter.title={$regex:req.query.search.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),$options:'i'};const tasks=await Task.find(filter).sort({createdAt:-1});res.json({project,tasks,count:tasks.length});});
+exports.create=wrap(async(req,res)=>{const project=await ownedProject(req);if(!project)return missing(res);const task=await Task.create({...input(req.body),project:project._id,owner:req.user._id});res.status(201).json({message:'Task created',task});});
+exports.update=wrap(async(req,res)=>{const task=await ownedTask(req);if(!task)return missing(res);Object.assign(task,input(req.body));await task.save();res.json({message:'Task updated',task});});
+exports.status=wrap(async(req,res)=>{const task=await ownedTask(req);if(!task)return missing(res);task.status=req.body.status;await task.save();res.json({message:'Status updated',task});});
+exports.remove=wrap(async(req,res)=>{const task=await ownedTask(req);if(!task)return missing(res);await task.deleteOne();res.json({message:'Task deleted'});});
